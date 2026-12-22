@@ -1,0 +1,5 @@
+Two adjacent expressions agree with the endpoint formula at integer odds 2 to 60.
+At p=7/9, x=7/2, k=3
+g3 f3 g4 f4 1.1766526269265642 0.24251212436609176 1.3069081464447208 0.2494012991457119
+weight on window 4 0.5843156731503779 E 0.7496502728301321 log(10)/E 3.0715457279848186
+Length 8 blocks tested 40320 largest signed excess -0.02345225873896971 at (1, 2, 3, 3, 4, 4, 4, 3)

@@ -1,0 +1,18 @@
+SharpT.Full.full_interval {p : ℝ} (hl : 0 ≤ p) (hu : p ≤ 1) : Tendsto (score p) atTop (𝓝 (curve p))
+SharpT.Full.all_corners {p : ℝ} (hl : 0 < p) (hu : p < 1) :
+  ¬DifferentiableAt ℝ exponent p ↔ p = 1 / 2 ∨ ∃ k, 2 ≤ k ∧ (p = ↑k / (↑k + 1) ∨ p = 1 / (↑k + 1))
+def SharpT.Full.score : ℝ → ℕ → EReal :=
+fun p N => if OPT p N = 0 then ⊤ else ↑(-log (OPT p N) / ↑N)
+def SharpT.Full.curve : ℝ → EReal :=
+fun p => if p = 0 ∨ p = 1 then ⊤ else if p = 1 / 2 then 0 else ↑(branch (max p (1 - p)))
+def SharpT.Full.branch : ℝ → ℝ :=
+fun p => prediction (p / (1 - p)) ⌊p / (1 - p)⌋₊
+'SharpT.Full.reflect_OPT' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SharpT.Full.perfect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SharpT.Full.inverted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SharpT.Full.fair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SharpT.Full.right_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SharpT.Full.left_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SharpT.Full.full_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SharpT.Full.finite_curve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SharpT.Full.all_corners' depends on axioms: [propext, Classical.choice, Quot.sound]

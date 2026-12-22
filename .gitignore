@@ -1,0 +1,11 @@
+__pycache__/
+*.olean
+*.ilean
+.lake/
+deps-mathlib/
+replay/
+extra/
+*.aux
+*.out
+article/main.log
+article/main.pdf

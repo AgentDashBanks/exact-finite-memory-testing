@@ -1,0 +1,292 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1in,right=1in,top=1.01in,bottom=1in,headsep=17pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,tikz,xcolor}
+\definecolor{ink}{HTML}{153147}
+\definecolor{sea}{HTML}{006659}
+\definecolor{fog}{HTML}{EBF5F2}
+\definecolor{muted}{HTML}{475F72}
+\definecolor{copper}{HTML}{A13E12}
+\usepackage[colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,pdfauthor={Benjamin Renauld},pdftitle={The exact error exponent in deterministic finite-memory testing}]{hyperref}
+\newcommand{\E}{E_{\mathrm{det}}}
+\newcommand{\Opt}{\mathrm{OPT}}
+\newcommand{\sect}[2]{\clearpage\pdfbookmark[0]{#2}{s#1}{\color{sea}\small\sffamily\bfseries #1 \quad / \quad \MakeUppercase{#2}\par}\vspace{2pt}}
+\newcommand{\heading}[1]{{\sffamily\bfseries\color{ink}\LARGE #1\par}\vspace{5pt}}
+\newcommand{\subt}[1]{\par\medskip{\sffamily\bfseries\color{sea}#1\par}\nobreak}
+\newcommand{\src}[1]{{\footnotesize\ttfamily\color{muted}#1}}
+\newcommand{\trace}[1]{\par\vfill\noindent{\color{sea}\rule{\linewidth}{.5pt}}\par{\footnotesize\sffamily\raggedright\color{muted}#1\par}}
+\makeatletter
+\def\ps@note{\def\@oddhead{\small\sffamily\color{muted}Benjamin Renauld\hfill DETERMINISTIC FINITE-MEMORY TESTING}
+\let\@evenhead\@oddhead\def\@oddfoot{\small\sffamily\color{muted}Preprint\quad / \quad 22 December 2026\hfill\thepage}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{note}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1.6em}
+\raggedbottom
+\begin{document}
+\pdfbookmark[0]{Result and contribution}{intro}
+{\color{sea}\rule{\linewidth}{1.6pt}}\par
+{\color{ink}\sffamily\bfseries\fontsize{23}{26}\selectfont The exact error exponent in\\ deterministic finite-memory testing\par}
+\vspace{3pt}
+{\large Benjamin Renauld\hfill\small\sffamily 22 December 2026\par}
+{\small\sffamily\href{https://doi.org/10.5281/zenodo.25543312}{doi.org/10.5281/zenodo.25543312}\par}
+\vspace{8pt}
+{\sffamily\bfseries\color{sea}Abstract}\quad
+A deterministic finite-state machine observes independent noisy copies of a fixed bit. We minimize its long-run average probability of error in the worst case over the truth and the initial state. For every reading accuracy $0\le p\le 1$, we determine the exact exponential decay rate of this optimum as the number of states grows. Above one half and below one, put $x=p/(1-p)$ and $k=\lfloor x\rfloor$. The rate is obtained by interpolating the two constant windows of widths $k$ and $k+1$ in logarithmic cost and reward coordinates. A supporting-line bound for arbitrary finite blocks rules out improvement by more complicated orderings. The accompanying Lean~4 development proves the ordinary limit from the machine definitions. Reflection extends the result below one half. We classify all interior points of nondifferentiability, including the central corner.
+
+{\small\sffamily\color{sea}Index terms\quad Binary testing, finite memory, error exponents, formal verification.}
+\subt{The question}
+Suppose a sensor repeatedly reports a fixed condition. A controller can store one of $N$ states between readings. A counter is one possible design, but the transition graph may include arbitrary cycles, jumps and closed classes. Is there a better way to arrange these states so that the error falls faster as memory grows?
+
+The previous paper \cite{prior} proved existence of the rate, an explicit expression through $2/3$, and sharp changes of slope at $2/3,3/4,4/5,\ldots$. It also gave a separate computer-assisted calculation through $3/4$ and a convergent optimization above $2/3$. At larger odds, the exact values at the endpoints did not determine the curve between them.
+\subt{Contribution}
+This paper answers the finite-word question posed on page~27 of \cite{prior}. No finite word lies strictly above the line through the two adjacent constant-window points in the stated intervals. In particular, no unexamined order of short and long jumps can increase the optimal exponent. The proof covers every real accuracy in $[0,1]$ and allows the machine to depend on that accuracy.
+
+The full proof is supplied as Lean source. This article gives the mathematical reduction, the estimates that organize the proof, and a route for auditing the finite certificates. A clean rebuild checked 2,676 base modules. Four further modules verify the extension. Independent replication and peer review remain open.
+
+\subt{An example of the distinction}
+At accuracy $7/9$ the earlier corner values alone do not give the answer. The new theorem gives an exponent of approximately $0.74965027$. Its two ingredients are windows of widths 3 and 4. Section 2 shows how to compute their proportions.
+\sect{1}{Model and theorem}
+\heading{Two roots at each of two arguments}
+Let $\theta\in\{0,1\}$ be fixed. Conditional on $\theta$, observations $X_1,X_2,\ldots$ are independent and $\Pr_\theta(X_t=\theta)=p$. A tester $M$ consists of an $N$-element state space $V$, fixed maps $F_0,F_1:V\to V$ and a fixed readout $b:V\to\{0,1\}$. At time $t$ it updates $S_t=F_{X_t}(S_{t-1})$ and reports $b(S_t)$. The tester has no clock or private coins. Define
+\begin{align*}
+ e_p(M)&=\max_{\theta\in\{0,1\},\,s\in V}
+ \limsup_{T\to\infty}\frac1T\sum_{t=1}^T
+ \Pr_\theta\{b(S_t)\ne\theta\mid S_0=s\},\\
+ \Opt_N(p)&=\inf_{M:\,|V|=N} e_p(M).
+\end{align*}
+The time average precedes the limit in memory size. This convention admits periodic chains. An absorbing state with an incorrect readout under one truth forces $e_p(M)=1$ because the tester can start there.
+
+Use natural logarithms. Set $x=p/(1-p)$, $D=\log x$ and $k=\lfloor x\rfloor$. For $v>0$ and an integer $j\ge1$, define $L_j(v)$ by the positive root
+\begin{equation}
+ L=\sum_{r=0}^{j-1}(v/L)^r,\qquad
+ g_j=\log L_j(x),\qquad f_j=\log L_j(1/x). \label{root}
+\end{equation}
+The left side minus the sum is strictly increasing, nonpositive at $1$ and positive at $1+v$. Adding a term increases the root. Testing $L=x$ gives $g_k\le D<g_{k+1}$.
+
+\subt{Theorem 1 \quad Exact exponent}
+For every $1/2<p<1$, let $w=(D-g_k)/(g_{k+1}-g_k)$. Then
+\begin{equation}
+ \boxed{\displaystyle
+ \lim_{N\to\infty}\frac{-\log\Opt_N(p)}{N}
+ =\E(p)=\frac{D+(1-w)f_k+w f_{k+1}}{2}.}\label{result}
+\end{equation}
+Equivalently, $\Opt_N(p)=\exp[-N\E(p)+o(N)]$ for fixed $p$. Here $N$ counts states. A register of $m$ bits can represent $2^m$ states. The formula does not determine the best tester at a given finite $N$, its settling time or uniqueness of its design.
+
+For $1<x<2$ the first root is $1$ and $L_2(v)=(1+\sqrt{1+4v})/2$. Equation~\eqref{result} then reduces to $(D/2)(1+f_2/g_2)$, the low-odds result of \cite{prior}.
+\trace{Formal statement\quad \src{src/Review.lean}, \src{optimal\_error\_exponent}. The definition of the exponent uses a lower limit. The final theorem asserts convergence of the sequence itself.}
+\sect{2}{A worked example}
+\heading{What interpolation means at seven ninths}
+Take $p=7/9$. The odds are $x=3.5$, so widths 3 and 4 determine the answer. Consider a counter on one side of its decision boundary. A contradictory reading moves it one step toward that boundary. A confirming reading moves it back by the specified width, capped at the beginning of its block. The other side uses the reflected rule. A window is a jump width, not a stored string of observations.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Construction & Cost $g$ & Reward $f$\\\midrule
+Width 3 & 1.176653 & 0.242512\\
+Width 4 & 1.306908 & 0.249401\\
+Mixture at $D$ & 1.252763 & 0.246538\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small\sffamily]
+\foreach \y/\lab in {0/0.240,1.5/0.245,3/0.250}{
+\draw[muted!22](0,\y)--(10,\y);
+\node[left,muted] at (0,\y){\lab};}
+\foreach \a/\lab in {0/1.15,2.5/1.20,5/1.25,7.5/1.30,10/1.35}{
+\node[below,muted] at (\a,-.1){\lab};}
+\node[above right,ink] at (0,3.17){Reward $f$};
+\node[below left,ink] at (10,-.58){Cost $g$};
+\draw[very thick,sea](1.33263,.75364)--(7.84541,2.82039);
+\draw[dashed,copper,thick](5.13815,0)--(5.13815,3.1);
+\fill[sea](1.33263,.75364)circle(2.5pt)node[above left]{Width 3};
+\fill[sea](7.84541,2.82039)circle(2.5pt)node[below right]{Width 4};
+\fill[copper](5.13815,1.9613)circle(2.7pt)node[below right]{Mixture};
+\node[above,copper] at (5.13815,3.1){$g=D$};
+\end{tikzpicture}
+\end{center}
+{\small\sffamily\color{muted}Figure 1.\quad The horizontal coordinate fixes the proportion of each window. The slope of the segment also bounds every competing block from above.}
+\subt{Reading the answer}
+The width-4 weight is $w\simeq0.584316$. It represents a limiting fraction of block length. It is not a probability of using private randomness at each update. Long deterministic runs in the chosen proportions approximate the point. The prediction is
+\[
+ \E(7/9)\simeq0.74965027,\qquad \log(10)/\E(7/9)\simeq3.07.
+\]
+The second number is the leading-order number of states per decimal digit of error reduction. The $o(N)$ term prevents an inference about the exact effect of adding three states to any particular tester.
+\trace{Numerical check\quad \src{example.py} computes these values and tests all $8!=40{,}320$ admissible blocks of length eight at this accuracy. These illustrations play no role in the proof.}
+\sect{3}{Reduction}
+\heading{From a transition graph to a line}
+For a word of length $n\ge1$, let $s_i$ be an integer between 1 and $i$. Its block polynomial and its two coordinates are
+\begin{align}
+ Z_0(v)&=1,\qquad Z_i(v)=\sum_{r=1}^{s_i}v^{r-1}Z_{i-r}(v),\label{block}\\
+ g&=n^{-1}\log Z_n(x),\qquad f=n^{-1}\log Z_n(1/x).\nonumber
+\end{align}
+A path descending from $i$ by $r$ skips $r-1$ positions. Thus $Z_i$ sums the weights of all permitted descending paths, assigning a factor $v$ to each skipped position. Let $H$ be the closed convex hull of all block points $(g,f)$ at the given $x$.
+\subt{The machine reduction}
+For $x\ge2$ the reduction in \cite[Sections 8--12]{prior}, included in the formal development, gives
+\begin{equation}
+ 2\E(p)=D+\max\{f:(g,f)\in H,\ g\le D\}. \label{hull}
+\end{equation}
+In the converse, a closed class may be selected because the starting state is adversarial. Stationary mass ratios in that class can be expressed using directed trees. Eliminating vertices off a shortest path leaves a weighted path problem. Bounds on those paths control the state budget on the two sides of a decision boundary. In the other direction, concatenated counters realize feasible block mixtures in the limit. This is the step that transfers a bound on words to arbitrary testers. The formal coordinates are $(g-D,f+D)$.
+
+Constant widths $s_i=\min(i,j)$ give limiting points $(g_j,f_j)$. Indeed, divide~\eqref{block} by $L_j(v)^i$. After the initial segment each normalized value is a convex combination of its previous $j$ values by~\eqref{root}. The first $j$ positive values give fixed upper and lower bounds. Taking logs and dividing by $i$ proves convergence. Interpolating at $D$ therefore attains the value in~\eqref{result}.
+\subt{The remaining inequality}
+Write $\Delta f=f_{k+1}-f_k$, $\Delta g=g_{k+1}-g_k$ and $\beta=\Delta f/\Delta g>0$. The assertion needed for the opposite bound is
+\begin{equation}
+ \log Z_n(1/x)-nf_k\ \le\ \beta\bigl(\log Z_n(x)-ng_k\bigr). \label{support}
+\end{equation}
+Divide by $n$. The closed half-plane $f-f_k\le\beta(g-g_k)$ contains the entire hull if it contains every word. Its upper edge increases in $g$, so the maximum at cost at most $D$ is precisely the proposed interpolation.
+\trace{Formal route\quad \src{Frontier/ExactBlocks.lean} (exact\_blocks), \src{Frontier/BridgeAll.lean}, \src{Frontier/BridgeMix.lean}, \src{Frontier/BridgeUpper.lean}. Paths in Sections 3--6 are relative to \src{src/}.}
+\sect{4}{Finite histories}
+\heading{Why a bounded discrepancy suffices}
+Let $A(s)$ be the left side of~\eqref{support} minus the right side. The proof can tolerate a constant $K$ independent of the length and word. To see why, repeat the same block $m$ times, copying each width relative to its own block boundary. A path cannot jump over such a boundary. Consequently $Z_{mn}(v)=Z_n(v)^m$ for the repeated word, so $m A(s)\le K$ for every $m$. This forces $A(s)\le0$.
+
+For $k=2,3$ the proof controls $A(s)$ by a potential on a finite graph of recent histories. Each transition appends a width and retains enough of the suffix to evaluate a bound on the next increment. The two arguments $1/x$ and $x$ use opposite bounds on the tail of a recurrence. In particular one cannot simply replace every long jump by a short one and assume the comparison improves.
+\subt{The certificate}
+Let $U,V$ denote the initial and final history of an edge. In the notation of the local comparison, the normalized log increments $I,J$ come from the two recurrences. A potential $\Phi$ satisfies
+\[
+ I-\beta J\le \Phi(V)-\Phi(U).
+\]
+Summing cancels every internal potential. The finite range of $\Phi$ and the bounded cost of the initial and terminal normalizations give a constant independent of $n$. Repetition then gives~\eqref{support}. The source proves the edge inequalities on the reachable data through bounds on the possible initial vectors.
+\subt{Between the checked endpoints}
+For example, on the final portion of index 3 set $t=\log x$. For an unmatched edge write $S=I-\beta J$. The formal derivative estimates imply
+\[
+ S''=I''-\beta J''-2\beta'J'-\beta''J\ge-166 .
+\]
+Thus $S(t)+83t^2$ is convex. For $a<t<b$, the excess over the chord of $S$ is at most $83(t-a)(b-t)\le83(b-a)^2/4$. Interpolating the endpoint potentials gives the corresponding bound on the edge inequality. Matched edges have a separate exact treatment.
+
+For the longer steps, $b-a\le\log(1+5/3000)\le5/3000$. The loss is below $58\cdot10^{-6}$, within the available $60\cdot10^{-6}$. The final segment uses indices $2981$ through $3001$ by ones and then $3006$ through $3456$ by fives, divided by $864$. This covers every real point between the nodes.
+\trace{Formal route\quad \src{SupportSecondPath.lean}, \src{SupportThirdPath.lean}, \src{RelaxSegment.lean}, \src{StridePoly.lean}, \src{StrideBound.lean}, \src{StridePath.lean}, \src{StrideAll.lean}.}
+\sect{5}{Larger odds}
+\heading{Comparing an arbitrary word with two widths}
+For $k\ge4$ first encode the original widths by $u_i=\mathbf 1_{\{s_i>k\}}$. Extend $u$ cyclically with period $n$ for the comparison. Let $q=1/(1+x)$, $a=(1-q)q^k$ and define
+\begin{align*}
+ C_k(u)&=\sum_{i=1}^n u_i\sum_{j=1}^k(1-u_{i-j}),\\
+ B(u)&=\sum_{i=1}^n u_i+a(1.04-q)C_k(u),\\
+ J(s)&=\sum_{i=1}^n\bigl[1.03\,a q\,\mathbf 1_{\{s_i>k+1\}}
+       -((1-q)q^{s_i}-1.01a)\mathbf 1_{\{s_i<k\}}\bigr].
+\end{align*}
+Here $C_k$ counts ordered pairs of unlike symbols in a directed range of lags. Comparing only the counts of the two symbols would discard this information.
+\subt{Two estimates with the same correction}
+For the reciprocal argument the formal lemma \src{small\_envelope} gives
+\begin{equation}
+ \log Z_n(1/x)-nf_k\le\Delta f\, B(u)+J(s)+1.03(k+1)a . \label{small}
+\end{equation}
+For the other argument the target is
+\begin{equation}
+ \Delta f\,B(u)+J(s)\le\beta\bigl(\log Z_n(x)-ng_k\bigr). \label{large}
+\end{equation}
+The same correction occurs on both sides. Combining these estimates gives a uniform discrepancy bound and therefore~\eqref{support}.
+
+To see the mechanism of~\eqref{large}, take the positive profile $Y$ of the two-width comparison, normalized to $Y_{k+2}=1$, and let $m=k+2+n$. It uses the recurrence $xY_{k+2+i}=\sum_{j=1}^{k+u_i}Y_{k+2+i-j}$. The binary estimate and a sequence of single replacements give
+\begin{align*}
+ \Delta g\,B(u)&\le \log Y_m+n\log x-ng_k,\\
+ J(s)&\le\beta\bigl(\log Z_n(x)-n\log x-\log Y_m\bigr).
+\end{align*}
+In the second inequality use intermediate histories that follow $Y$ for successively longer prefixes and widths capped at $k+2$ afterwards. Before any replacements the terminal value is at most $Z_n(x)/x^n$. The differences of their terminal logarithms telescope. Multiplying the first inequality by $\beta$ and adding cancels the profile and proves~\eqref{large}. The proof must construct a profile satisfying both sets of estimates simultaneously.
+\trace{Formal route\quad \src{SupportEnvelope.lean}, \src{SupportExchange.lean}, \src{SupportBinary.lean} (binary\_to\_large), \src{SupportReduction.lean} (repeat\_bound). Decimal constants here denote exact rationals.}
+\sect{6}{Coverage and consequences}
+\heading{How the proof covers infinitely many intervals}
+The profile comparison has to hold for every period. The proof separates a local comparison of window sums from a bound on cyclic order. A weighted estimate on nonconstant modes controls the latter. One useful identity, with subscripts taken modulo $n$, is
+\[
+ 2 C_k(u)=\sum_{i=1}^n\sum_{j=1}^k (u_i-u_{i-j})^2 .
+\]
+Indeed $u_i^2=u_i$, and a shift preserves the sum of the $u_i$. Thus a constant word contributes nothing to this term. In \src{spectrum\_growth}, the mode masses sum to $C_k(u)$ and their weighted values are bounded by the available energy. Summing their lower bounds gives the term proportional to $a(1.04-q)C_k(u)$ on the previous page. The proof guide maps the coefficient tests and their hypotheses to the individual source files.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Index & Main comparison & Entry point in the source \\\midrule
+1 & Low-odds identity & \src{SharpT/Exact.lean}\\
+2, 3 & Finite histories and interpolation & \src{StrideAll.lean}\\
+4--10 & Subinterval bounds with varying weights & \src{BandJoin.lean}\\
+11--59 & Cost and coefficient inequalities & \src{BandRegion.lean}\\
+$\ge60$ & Estimates uniform in the index & \src{SupportMidExact.lean}\\
+\bottomrule
+\end{tabular}
+\end{center}
+In particular, \src{tail\_exact} assumes $60\le k$ and $k\le x\le k+1$ with no upper cutoff on $k$. The final assembly joins the ranges at $p=2981/3845$ and $p=4/5$. The theorem \src{exact\_full} identifies the previously defined lower limit with the formula. Applying \src{all\_machine\_limits} then proves Theorem~1.
+\subt{Corollary 2 \quad Corners above one half}
+On $1/2<p<1$ the optimal exponent is real analytic between successive integer odds. Its interior points of nondifferentiability are exactly $p=m/(m+1)$ for integers $m\ge2$.
+
+\emph{Proof.} The derivative with respect to $L$ of $L-\sum_{r=0}^{j-1}(v/L)^r$ is at least one on the positive quadrant. The analytic implicit function theorem and $\Delta g>0$ imply analyticity on a fixed branch. At $x=m$, $L_m(m)=m$, so the left branch ends at weight one and the right begins at zero, with the same value. Nondifferentiability at these points follows from the integer-odds theorem in \cite{prior}. \hfill$\square$
+\trace{The analytic assertion uses ordinary calculus. Section 8 gives a separate Lean proof of the complete classification of points of nondifferentiability.}
+\sect{7}{The full accuracy range}
+\heading{Reversing the answer preserves the optimum}
+\subt{Theorem 3 \quad Reflection and boundary cases}
+For any $0\le p\le1$ and every $N\ge1$, $\Opt_N(1-p)=\Opt_N(p)$. For $N\ge2$,
+\[
+ \Opt_N(0)=\Opt_N(1)=0,\qquad \Opt_N(1/2)=1/2.
+\]
+Put $r=\max(p,1-p)$ and denote the expression on the right of~\eqref{result} at accuracy $r$ by $B(r)$. Define the normalized score as $-\log\Opt_N(p)/N$ for positive error and $+\infty$ for zero error. Its limit in the extended reals is
+\[
+\boxed{\displaystyle \E(p)=
+\begin{cases}
++\infty & p\in\{0,1\},\\
+0 & p=1/2,\\
+B(r) & 0<p<1,\quad p\ne 1/2 .
+\end{cases}}
+\]
+\emph{Proof.} Under truth $\theta$ at accuracy $1-p$, each observation has exactly the same law as under truth $1-\theta$ at accuracy $p$. The observations are conditionally independent. Keep both transition maps and replace the readout $b$ by $1-b$. The state distributions agree from the same start at every time, and a wrong answer in one experiment is a wrong answer in the other. Maximizing over truth and start preserves equality. Complementation is its own inverse, so minimizing also preserves equality.
+
+Two states suffice to report the last observation. For larger machines all transitions can lead to the same two reporting states, even from an unused starting state. This achieves zero error at $p=1$. Reflection gives the other endpoint. At $p=1/2$, for any fixed start the distributions coincide under both truths. The two error probabilities sum to one at each time. Both time averages cannot have upper limits strictly below $1/2$. Reporting the last reading attains the bound. The limits now follow from Theorem~1 and $\log(2)/N\to0$. \hfill$\square$
+
+\subt{What must be known}
+A sensor correct one time in five is as useful here as one correct four times in five. The designer knows which experiment is being run. If both orientations are allowed and the machine has no way to tell them apart, opposite truths can produce identical data. The theorem makes no claim that one machine attains the two optima simultaneously.
+\trace{Formal route in \src{extension/}\quad \src{Reflection.lean} proves the finite equalities. \src{FullReview.lean} defines \src{score} and \src{curve} and proves \src{full\_interval} and \src{finite\_curve}. Explicitly assigning $+\infty$ avoids relying on a library convention for $\log 0$.}
+\sect{8}{The complete curve}
+\heading{Every interior corner}
+\begin{center}
+\begin{tikzpicture}[x=0.139cm,y=1.02cm,font=\small\sffamily]
+\node[anchor=west,ink] at (0,5.08) {Optimal exponent per state};
+\foreach \y in {0,1,2,3,4}{
+  \draw[muted!25] (0,\y)--(100,\y);
+  \node[left,muted] at (0,\y){\y};}
+\foreach \x in {0,10,...,100}{
+  \draw[muted!32] (\x,-.06)--(\x,0);
+  \node[below=2pt,muted] at (\x,0){\x};}
+\draw[muted!50,dashed] (50,0)--(50,4.3);
+\input{curve.tex}
+\fill[ink] (50,0) circle[radius=2pt];
+\node[fill=white,text=ink] at (50,1.00){$p=1/2$};
+\node[muted] at (50,-.86){Reading accuracy (\%)};
+\node[copper] at (24,3.45){Reverse the readout};
+\node[sea] at (76,3.45){Original orientation};
+\node[copper,right] at (0.8,4.48){$+\infty$};
+\node[sea,left] at (99.2,4.48){$+\infty$};
+\end{tikzpicture}
+\end{center}
+{\small\color{muted}Figure 2. The two halves agree under reflection. Dots mark the center and the first eight corners on each side. The arrows show divergence. The plotted lines join 595 numerical evaluations through odds $10^4$. Neither endpoint has a finite ordinate.}
+
+\subt{Theorem 4 \quad Classification on the open interval}
+For $0<p<1$ the exponent fails to be differentiable exactly at
+\[
+ \frac12,\qquad \frac{1}{k+1},\qquad \frac{k}{k+1}\qquad(k=2,3,\ldots).
+\]
+At $1/2$ the left and right derivatives are $-4$ and $4$.
+
+\emph{Proof.} At the center, the low-odds expression in Section~1 is $(\log x)A(x)$ with $A(1)=1$ and $A$ differentiable near $1$. The derivative of $\log(p/(1-p))$ at $1/2$ is $4$. Reflection reverses its sign. Elsewhere apply Corollary~2 and reflection. For a direct differentiability check put $t=v/L_j(v)$. Then $v=t+\cdots+t^j$, whose derivative in $t$ is positive. Thus $t$ and $L_j(v)=v/t$ are differentiable locally. The floor is locally constant away from integer odds. Finally $\E(p)\ge\frac12\log(r/(1-r))$ off the center by nonnegativity of the reward terms, so the curve diverges at either end. \hfill$\square$
+\trace{Formal route in \src{extension/}\quad \src{Corners.lean}, \src{Smooth.lean}, \src{FullReview.lean}. The declaration \src{all\_corners} proves the equivalence. The endpoint divergence estimate is given here as a separate deduction.}
+\sect{9}{Context and reproducibility}
+\heading{What the formal result establishes}
+Hellman and Cover \cite{hc} studied finite-memory learning with randomized transitions. Berg, Ordentlich and Shayevitz \cite{bos} derived bounds for deterministic testing under Bayes error. Managoli and Prabhakaran \cite{mp} consider an adversarial extension. These distinctions matter. For instance, an absorbing decision that works well from a designated state can give unit error for the criterion in Section 1.
+
+Voskresenskii's December 2026 repository \cite{av} reports a strict converse relative to the randomized benchmark for general Bernoulli pairs $0<q<p<1$ with a specified start and Ces\`aro Bayes loss. Here the two probabilities of observing a one are $p$ and $1-p$. Our equality determines the optimal exponent for the worst truth and start. We use no theorem from that repository. We make no claim of priority for other models.
+\subt{Reproducing the theorem}
+The companion archive includes the project sources, the module manifest, a proof guide and a replay report. Start at \src{extension/FullReview.lean} and \src{src/Review.lean}. In the transition code, Boolean label \src{false} selects map A for reading 1, and \src{true} selects B for reading 0. The truth and the readout retain their usual Boolean meaning. For truth 1, A has probability $p$.
+
+The local rebuild began with no compiled project objects. It reused Lean 4.19.0 and installed mathlib dependencies. All 2,676 base modules compiled. Four extension modules then compiled against that build. The final declarations report only \src{propext}, \src{Classical.choice} and \src{Quot.sound}. These checks establish the formal statement in that environment. They leave the translation of the model, the exposition and the literature comparison open to review.
+\subt{Research context and AI assistance}
+This work grew out of the author's Pure Zero Theory project. The argument uses only the model in Section 1. ChatGPT, Codex, Claude, Gemini and DeepSeek contributed to the research process, including conjectures, proof development, code, formalization, numerical tests, figures and drafting. The proof files and logs accompany this preprint for independent scrutiny.
+\begingroup\small
+\renewcommand{\refname}{\sffamily\large\color{ink}References}
+\begin{thebibliography}{9}
+\raggedright\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\bibitem{prior} B. Renauld. \href{https://doi.org/10.5281/zenodo.25196532}{Infinitely many corners in deterministic finite-memory testing}. Zenodo, version 1.0, 14 December 2026. DOI 10.5281/zenodo.25196532.
+\bibitem{hc} M. E. Hellman and T. M. Cover. \href{https://doi.org/10.1214/aoms/1177696958}{Learning with finite memory}. \emph{Ann. Math. Statist.} 41 (1970), 765--782.
+\bibitem{bos} T. Berg, O. Ordentlich and O. Shayevitz. \href{https://arxiv.org/abs/2005.07445}{Binary hypothesis testing with deterministic finite-memory decision rules}. IEEE ISIT (2020), 1259--1264.
+\bibitem{mp} M. A. Managoli and V. M. Prabhakaran. \href{https://arxiv.org/abs/2605.12063v2}{Memory constrained adversarial hypothesis testing}. arXiv:2605.12063v2 (2026), Section VII.
+\bibitem{av} A. Voskresenskii. \href{https://github.com/patators-commits/hellman-cover-deterministic-converse}{Unconditional converse for deterministic finite-memory binary hypothesis testing}. Public proof repository, accessed 22 December 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

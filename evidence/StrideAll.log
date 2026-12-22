@@ -1,0 +1,14 @@
+'SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.StrideAllcover' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.StrideAllcover : Range 2981 3456
+'SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.exact_full' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.limit_full' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.exact_full {p : ℝ} (l : 1 / 2 < p) (u : p < 1) :
+  exponent p = prediction (p / (1 - p)) ⌊p / (1 - p)⌋₊
+SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.limit_full {p : ℝ} (l : 2 / 3 ≤ p) (u : p < 1) :
+  Tendsto (fun N => -log (OPT p N) / ↑N) atTop (𝓝 (prediction (p / (1 - p)) ⌊p / (1 - p)⌋₊))

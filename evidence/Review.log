@@ -1,0 +1,42 @@
+'SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.StrideAllcover' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.exact_full' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SharpT.Frontier.Nine.Ordering.Support.Relax.Stride.limit_full' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'optimal_error_exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+optimal_error_exponent {p : ℝ} (hp : 1 / 2 < p) (hu : p < 1) :
+  Tendsto (fun N => -log (OPT p N) / ↑N) atTop (𝓝 (prediction (p / (1 - p)) ⌊p / (1 - p)⌋₊))
+def SharpT.Graph.Pin : ℝ → Bool → Bool → ℝ :=
+fun p θ => if θ = true then Graph.pc p (1 - p) else Graph.pc (1 - p) p
+def SharpT.Graph.dist : Graph → ℝ → Bool → ℕ → ℕ → ℕ → ℝ :=
+fun G p θ s0 x =>
+  Nat.brecOn (motive := fun x => ℕ → ℝ) x fun x f =>
+    (match (motive := (x : ℕ) → Nat.below (motive := fun x => ℕ → ℝ) x → ℕ → ℝ) x with
+      | 0 => fun x x => if x = s0 then 1 else 0
+      | t.succ => fun x x_1 => ∑ y ∈ G.V, ∑ c, if G.lbl c y = x_1 then x.1 y * Graph.Pin p θ c else 0)
+      f
+def SharpT.Graph.wrong : Graph → ℝ → (ℕ → Bool) → Bool → ℕ → ℕ → ℝ :=
+fun G p g θ s0 t => ∑ x ∈ G.V, if g x = θ then 0 else G.dist p θ s0 t x
+def SharpT.Graph.errT : Graph → ℝ → (ℕ → Bool) → Bool → ℕ → ℕ → ℝ :=
+fun G p g θ s0 T => (∑ t ∈ Finset.range T, G.wrong p g θ s0 (t + 1)) / ↑T
+def SharpT.Graph.errLim : Graph → ℝ → (ℕ → Bool) → Bool → ℕ → ℝ :=
+fun G p g θ s0 => limsup (fun T => G.errT p g θ s0 T) atTop
+def SharpT.Graph.ED : Graph → ℝ → (ℕ → Bool) → ℝ :=
+fun G p g => sSup {e | ∃ θ, ∃ s0 ∈ G.V, e = G.errLim p g θ s0}
+def SharpT.OPT : ℝ → ℕ → ℝ :=
+fun p N => sInf {e | ∃ G, G.V.card = N ∧ ∃ g, e = G.ED p g}
+def SharpT.Grade.exponent : ℝ → ℝ :=
+fun p => liminf (fun N => -log (OPT p N) / ↑N) atTop
+def SharpT.Frontier.Nine.AnyWindow.prediction : ℝ → ℕ → ℝ :=
+fun x k =>
+  let f := log (L x⁻¹ k);
+  let g := log (L x k);
+  (log x + f + (log (L x⁻¹ (k + 1)) - f) / (log (L x (k + 1)) - g) * (log x - g)) / 2
+def SharpT.Frontier.Nine.AnyWindow.L : ℝ → ℕ → ℝ :=
+fun v k => if h : 0 < v ∧ 0 < k then ⋯.choose else 1
+def SharpT.Frontier.Nine.AnyWindow.total : ℝ → ℝ → ℕ → ℝ :=
+fun v t k => ∑ i ∈ Finset.range k, (v / t) ^ i

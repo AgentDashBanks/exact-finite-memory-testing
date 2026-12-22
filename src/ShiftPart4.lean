@@ -1,0 +1,9 @@
+import ShiftCore
+namespace SharpT.Frontier.Nine.Ordering.Support.Shift
+set_option maxHeartbeats 100000000
+theorem hit4_1 : Hit 4 1 := ⟨0x4000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c04000002191c03fffffb3b4c0400000000000,by decide +kernel⟩
+theorem hit4_2 : Hit 4 2 := ⟨0x4000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae604000000aae603fffffa0a1f03fffffb3b4c0400000000000,by decide +kernel⟩
+theorem hit4_3 : Hit 4 3 := ⟨0x3ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283ffffffd0b283fffffeda44a3fffffe3fc5e3fffffe996b23fffffee12283fffff88ca6c3fffffa0a1f03fffffb3b4c0400000000000,by decide +kernel⟩
+theorem hit4_4 : Hit 4 4 := ⟨0x3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffd0ba6d3fffffc4bd183fffffbeb8923fffffbce29a3fffffca4ee23fffff6afd073fffff88ca6c3fffffa0a1f03fffffb3b4c0400000000000,by decide +kernel⟩
+theorem range4 : Span 4 1 4 := (join (m:=2) (join (m:=1) (solo hit4_1) (solo hit4_2)) (join (m:=3) (solo hit4_3) (solo hit4_4)))
+end SharpT.Frontier.Nine.Ordering.Support.Shift

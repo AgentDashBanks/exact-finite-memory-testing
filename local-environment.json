@@ -1,0 +1,7 @@
+{
+  "lean": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "exe_sha256": "f59b0c515f65dbf96526279d77fb43152f76bdd77f5fb94f387b75139fafe68c",
+  "mathlib": "c44e0c8ee63ca166450922a373c7409c5d26b00b",
+  "manifest": "3d3b06630f1f9f5fc4dd67ee471faf3e593831c0ea70b4754903f2099c0f84d1",
+  "runner": "6535fcb002224e31e720984639fdf0bd91e9a1fb919dbb72b225eb5682add8f7"
+}

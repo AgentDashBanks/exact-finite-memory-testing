@@ -1,0 +1,5 @@
+Local clean recompilation and post-build hash checks finished 2026-12-22 12:03:54.
+The project used 2676 source modules, zero prior project objects and installed Lean and mathlib dependencies.
+Source archive SHA-256 b07397eef17f1694f219c15c07efc19167fd8a9d5776dc279ad6d6f609b411fb
+The final declaration is optimal_error_exponent. See Review.log for hypotheses and dependencies.
+This same-host result does not constitute external replication or peer review.

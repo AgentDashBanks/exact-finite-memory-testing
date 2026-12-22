@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite the preprint and the accompanying Lean proof."
+title: "The exact error exponent in deterministic finite-memory testing"
+type: software
+authors:
+  - family-names: "Renauld"
+    given-names: "Benjamin"
+version: "1.0"
+date-released: 2026-12-22
+doi: "10.5281/zenodo.25543312"
+url: "https://doi.org/10.5281/zenodo.25543312"
+license:
+  - MIT
+  - CC-BY-4.0
